@@ -9,4 +9,4 @@ router.use((req, res, next) => {
   next(new Error("Page not found"));
 });
 
-module.exports = router;
+export default router;

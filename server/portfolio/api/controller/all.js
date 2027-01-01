@@ -6,7 +6,7 @@ import Testimonial from "../../models/testimonial";
 import Work from "../../models/work";
 
 
-exports.all_list = async (req,res) => {
+export const all_list = async (req,res) => {
     try {
         const [bios, educations, projects, skills, testimonials, works ] = await Promise.all([
             Bio.find({}), 

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { dbConnectionInfo } from "../../../config.js";
+import { dbConnectionInfo } from "../../../config";
 
 const blogDB = mongoose.connection.useDb(dbConnectionInfo.dbs.blog);
 const commentsSchema = new mongoose.Schema({

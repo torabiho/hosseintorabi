@@ -1,6 +1,6 @@
 
 import mongoose from 'mongoose';
-import { dbConnectionInfo } from "../../../config.js";
+import { dbConnectionInfo } from "../../../config";
 
 const portfolioDB = mongoose.connection.useDb(dbConnectionInfo.dbs.portfolio);
 const WorkSchema = mongoose.Schema({
