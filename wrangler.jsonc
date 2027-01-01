@@ -6,6 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
+  // Test address, used before the domain moves to this Worker.
+  "workers_dev": true,
+
   // The React build. Cloudflare serves these files without running the Worker.
   "assets": {
     "directory": "./client/build",
