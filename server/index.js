@@ -9,23 +9,33 @@ export { Gallery } from "./portfolio/gallery";
 const PORT = 50080;
 app.listen(PORT);
 
+let connectionOwner;
+
 /**
  * Runs the Express app. A single instance handles every API request, so the
  * MongoDB connection stays open between requests.
  */
 export class Api extends DurableObject {
   connect() {
-    if (mongoose.connection.readyState === 1) return;
+    if (connectionOwner === this && mongoose.connection.readyState === 1) return;
     // Requests that arrive while it is connecting share the same attempt.
-    this.connecting ??= mongoose
-      .connect(dbConnectionInfo.dbUrl, {
-        maxPoolSize: 5,
-        serverSelectionTimeoutMS: 8000,
-      })
-      .finally(() => {
-        this.connecting = null;
-      });
+    this.connecting ??= this.openConnection().finally(() => {
+      this.connecting = null;
+    });
     return this.connecting;
+  }
+
+  async openConnection() {
+    if (connectionOwner !== this) {
+      // Cloudflare can restart this object without restarting the process. A
+      // connection opened by the previous instance can't be used by this one.
+      connectionOwner = this;
+      await mongoose.disconnect().catch(() => {});
+    }
+    await mongoose.connect(dbConnectionInfo.dbUrl, {
+      maxPoolSize: 5,
+      serverSelectionTimeoutMS: 8000,
+    });
   }
 
   async fetch(request) {
