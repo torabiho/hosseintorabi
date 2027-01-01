@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hosseintorabi",
+  "main": "server/index.js",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // The React build. Cloudflare serves these files without running the Worker.
+  "assets": {
+    "directory": "./client/build",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*", "/blog-api/*"]
+  },
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "API", "class_name": "Api" },
+      { "name": "GALLERY", "class_name": "Gallery" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Api", "Gallery"] }],
+
+  // Can only send to addresses verified in the Cloudflare account, which is free.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": { "EMAIL_SENDER": "contact@hosseintorabi.com" }
+
+  // Secrets, set in the Cloudflare dashboard: MONGODB_URL, BLOG_DB,
+  // PORTFOLIO_DB, CAPTCHA_SECRET_KEY, EMAIL_RECIPIENT
+}

@@ -1,0 +1,5 @@
+MONGODB_URL=mongodb://127.0.0.1:27017
+BLOG_DB=blog
+PORTFOLIO_DB=portfolio
+CAPTCHA_SECRET_KEY=
+EMAIL_RECIPIENT=you@example.com

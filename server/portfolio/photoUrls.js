@@ -1,6 +1,4 @@
-const { v4: uuidv4 } = require("uuid");
-
-const urls = [
+export default [
 	"https://images.unsplash.com/photo-1602525962574-3bc829fbed3c?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=1950&h=1300&q=80",
 	"https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=1908&h=1349&q=80",
 	"https://images.unsplash.com/photo-1524850011238-e3d235c7d4c9?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=1387&h=1426&q=80",
@@ -53,13 +51,3 @@ const urls = [
 	"https://images.unsplash.com/photo-1500815845799-7748ca339f27?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=2682&h=4767&q=80",
 	"https://images.unsplash.com/photo-1468818438311-4bab781ab9b8?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=1951&h=1300&q=80",
 ];
-
-const data = urls.map((u) => {
-	return {
-		id: uuidv4(),
-		website: null,
-		url: u,
-	};
-});
-
-module.exports = data;

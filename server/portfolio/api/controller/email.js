@@ -1,30 +1,38 @@
-import nodeMailer from "nodemailer";
+import { env } from "cloudflare:workers";
 import { emailInfo } from "../../../../config";
 
-exports.send_email = function (req, res, next) {
-    const transporter = nodeMailer.createTransport({
-        host: emailInfo.host,
-        port: emailInfo.port,
-        auth: {
-            user: emailInfo.senderUser,
-            pass: emailInfo.senderPass
-        }
-    });
+const MAX_MESSAGE_LENGTH = 10000;
+const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
-    const mailOptions = {
-        from: req.body.email,
-        to: emailInfo.recipient,
-        subject: req.body.subject,
-        html: `<p>Name: ${req.body.name}</p>
-                <p>Email: ${req.body.email}</p>
-                <p>Message: ${req.body.message}</p>`
-    };
+// One line of plain text, so a visitor can't add email headers.
+const toLine = (value, max) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 
-    transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-            return next(error);
-        }
-        res.send('Email sent Successfully');
-        transporter.close();
+export const send_email = async function (req, res) {
+  const fields = req.body || {};
+  const name = toLine(fields.name, 100);
+  const email = toLine(fields.email, 254);
+  const subject = toLine(fields.subject, 200);
+  const message = String(fields.message ?? "").slice(0, MAX_MESSAGE_LENGTH);
+
+  if (!name || !message.trim() || !EMAIL.test(email)) {
+    return res.status(400).send({ error: "Name, email and message are required" });
+  }
+
+  try {
+    await env.EMAIL.send({
+      from: { email: emailInfo.sender, name: "hosseintorabi.com" },
+      to: emailInfo.recipient,
+      replyTo: email,
+      subject: subject || `Message from ${name}`,
+      text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
     });
+    res.send("Email sent Successfully");
+  } catch (error) {
+    console.error("Email error:", error.code, error.message);
+    res.status(502).send({ error: "Message was not sent" });
+  }
 };

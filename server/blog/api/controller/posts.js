@@ -1,4 +1,3 @@
-import axios from "axios";
 import Post from "../../models/post";
 import { fetchDocText } from "../../services/googleDoc";
 
@@ -23,7 +22,7 @@ const getFieldsByLanguage = (selectedLang) => {
   };
 };
 
-exports.post_list = function (req, res, next) {
+export const post_list = function (req, res, next) {
   // Only the category filter comes from the request. Anything else, such as
   // ?visible=false, is ignored.
   const filter = { visible: true };
@@ -37,7 +36,7 @@ exports.post_list = function (req, res, next) {
     .catch((err) => next(err));
 };
 
-exports.post_details = function (req, res, next) {
+export const post_details = function (req, res, next) {
   Post.findOne({ _id: req.params.id, visible: true })
     .select(getFieldsByLanguage(getLanguage(req)))
     .then((post) => (post ? res.send(post) : res.sendStatus(404)))
@@ -61,20 +60,25 @@ const syncContent = async (post, lang) => {
 };
 
 const isCaptchaValid = async (token) => {
-  const { data } = await axios.post(
+  const response = await fetch(
     "https://www.google.com/recaptcha/api/siteverify",
-    null,
-    { params: { secret: process.env.CAPTCHA_SECRET_KEY, response: token } }
+    {
+      method: "POST",
+      body: new URLSearchParams({
+        secret: process.env.CAPTCHA_SECRET_KEY,
+        response: String(token),
+      }),
+    }
   );
-  return data.success === true;
+  return (await response.json()).success === true;
 };
 
-exports.post_update = async (req, res) => {
+export const post_update = async (req, res) => {
   try {
     const post = await Post.findOne({ _id: req.params.id, visible: true });
     if (!post) return res.sendStatus(404);
 
-    const { comment, content, token } = req.body;
+    const { comment, content, token } = req.body || {};
 
     if (comment) {
       if (!(await isCaptchaValid(token))) {

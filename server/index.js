@@ -1,37 +1,60 @@
-import express from "express";
-import expressWs from "express-ws";
-import cors from "cors";
-import path from "path";
+import { DurableObject } from "cloudflare:workers";
+import { handleAsNodeRequest } from "cloudflare:node";
 import mongoose from "mongoose";
-import subdomain from "express-subdomain";
-import { dbConnectionInfo } from "../config.js";
-import portfolioRouter from "./portfolio/portfolioRouter";
-import blogRouter from "./blog/blogRouter";
+import app from "./app";
+import { dbConnectionInfo } from "../config";
 
-const port = process.env.PORT || 50080;
-const app = express();
-const ws = expressWs(app); // required to establish WebSocket connection
-const root = path.join(__dirname, "../client", "build");
+export { Gallery } from "./portfolio/gallery";
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cors({ origin: "*" }));
-app.use(express.static(root)); // Priority serve any static files
-app.use(subdomain("blog.api", blogRouter)); // Handle all requests from the blog
-app.use("/api", portfolioRouter);
+const PORT = 50080;
+app.listen(PORT);
 
-// All remaining requests return the React app, so it can handle routing.
-app.get("*", (req, res) => {
-  res.sendFile("index.html", { root });
-});
+/**
+ * Runs the Express app. A single instance handles every API request, so the
+ * MongoDB connection stays open between requests.
+ */
+export class Api extends DurableObject {
+  connect() {
+    if (mongoose.connection.readyState === 1) return;
+    // Requests that arrive while it is connecting share the same attempt.
+    this.connecting ??= mongoose
+      .connect(dbConnectionInfo.dbUrl, {
+        maxPoolSize: 5,
+        serverSelectionTimeoutMS: 8000,
+      })
+      .finally(() => {
+        this.connecting = null;
+      });
+    return this.connecting;
+  }
 
-mongoose.connect(dbConnectionInfo.dbUrl);
-mongoose.Promise = global.Promise;
-let db = mongoose.connection;
-db.on("error", console.error.bind(console, "MongoDB connection error:"));
+  async fetch(request) {
+    try {
+      await this.connect();
+    } catch (error) {
+      console.error("MongoDB connection error:", error.message);
+      return Response.json(
+        { error: "The database is not available" },
+        { status: 503, headers: { "Access-Control-Allow-Origin": "*" } }
+      );
+    }
+    return handleAsNodeRequest(PORT, request);
+  }
+}
 
-app.listen(port, () => {
-  console.log(`Connected to the server on port ${port}`);
-});
+const GALLERY_PATH = "/api/portfolio";
 
-export default app;
+export default {
+  // Only API requests get here. Cloudflare serves the React build by itself
+  // (see "assets" in wrangler.jsonc).
+  fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    const isGallery =
+      pathname === GALLERY_PATH || pathname.startsWith(`${GALLERY_PATH}/`);
+    const namespace = isGallery ? env.GALLERY : env.API;
+
+    return namespace
+      .getByName("main", { locationHint: "enam" })
+      .fetch(request);
+  },
+};

@@ -1,5 +1,5 @@
 import express from 'express';
-import skill_controller from "../controller/skill";
+import * as skill_controller from "../controller/skill";
 
 const router = express.Router();
 
@@ -7,4 +7,4 @@ router.get('/', skill_controller.skill_list);
 
 router.get('/:id', skill_controller.skill_details);
 
-module.exports = router;
+export default router;

@@ -6,7 +6,6 @@ import testimonial from "./api/routes/testimonial";
 import work from "./api/routes/work";
 import email from "./api/routes/email";
 import all from "./api/routes/all";
-import portfolio from "./api/routes/portfolio";
 import express from "express";
 
 const router = express.Router();
@@ -18,7 +17,6 @@ router.use("/projects", project);
 router.use("/testimonials", testimonial);
 router.use("/works", work);
 router.use("/send-email", email);
-router.use("/portfolio", portfolio);
 router.use("/", all);
 
-module.exports = router;
+export default router;
