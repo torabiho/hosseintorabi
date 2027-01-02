@@ -73,7 +73,7 @@ export const Contact = (props) => {
       case sendingStatus.ERROR:
         return getErrorMessage();
       case sendingStatus.SENT:
-        return getSuccessEngineResponse();
+        return getSuccessResponse();
       default:
         break;
     }
